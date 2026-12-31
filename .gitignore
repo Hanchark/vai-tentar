@@ -1,0 +1,12 @@
+.gradle/
+build/
+app/build/
+local.properties
+.kotlin/
+# secrets: never commit (see README, "Chave de assinatura")
+keystore/
+*.jks
+
+*.apk
+*.keystore
+keystore.properties
