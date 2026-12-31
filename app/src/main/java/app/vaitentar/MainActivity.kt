@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -105,6 +106,10 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Coming back from the Android notification settings: refresh the Ajustes state.
         if (::scroll.isInitialized && stack.last() is SettingsScreen) render()
+        bell?.let { b ->
+            NewsBell.refreshBadge(b, this, "1.5.2")
+            NewsBell.refreshIfDue(this, "vai-tentar") { NewsBell.refreshBadge(b, this, "1.5.2") }
+        }
     }
 
     private fun applyInsets() {
@@ -159,6 +164,19 @@ class MainActivity : ComponentActivity() {
         if (hasFocus && Ui.isTv && !focusedOnce) { focusedOnce = true; scroll.post { focusContent() } }
     }
 
+    private var bell: BellButton? = null
+
+    private fun newsBell(): BellButton = NewsBell.createButton(
+        this, "vai-tentar", "Vai Tentar?", "1.5.2",
+        {
+            NewsBell.Style(
+                surface = Ui.CARD, text = Ui.FG, textDim = Ui.MUTED, accent = Ui.ACCENT,
+                onAccent = Color.BLACK, button = Ui.CARD, border = Ui.EDGE,
+                badge = 0xFFFF5252.toInt(),
+            )
+        },
+    ) { }.also { bell = it }
+
     private fun buildHeader(top: Screen) {
         header.removeAllViews()
         val inSettings = top is SettingsScreen
@@ -174,16 +192,19 @@ class MainActivity : ComponentActivity() {
         val settings = Ui.button(this, "Ajustes", inSettings, 20f) { if (!inSettings) push(SettingsScreen(this)) }.apply {
             contentDescription = if (inSettings) "Ajustes, tela aberta" else "Ajustes: backup, avisos de resultado e texto"; tag = "settings"
         }
+        // Sininho de novidades só na tela inicial, antes de Aa.
+        val bell = if (top.isHome) newsBell() else null
         val gap = Ui.dp(8)
         fun measured(v: View): Int { v.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED); return v.measuredWidth }
         val avail = Ui.dp(Ui.screenWidthDp.toFloat()) - root.paddingLeft - root.paddingRight
-        val need = (back?.let { measured(it) + gap } ?: 0) + measured(t) + (extra?.let { measured(it) + gap } ?: 0) + measured(size) + gap + measured(settings)
+        val need = (back?.let { measured(it) + gap } ?: 0) + measured(t) + (extra?.let { measured(it) + gap } ?: 0) + (bell?.let { measured(it) + gap } ?: 0) + measured(size) + gap + measured(settings)
         val stack = need > avail
         if (!stack) {
             header.orientation = LinearLayout.HORIZONTAL
             back?.let { header.addView(it, Ui.lp(-2, -2)) }
             header.addView(t, Ui.lp(0, -2, 0, 1f))
             extra?.let { header.addView(it, Ui.lp(-2, -2).apply { rightMargin = gap }) }
+            bell?.let { header.addView(it, Ui.lp(Ui.dp(46), -2).apply { rightMargin = gap / 2 }) }
             header.addView(size, Ui.lp(-2, -2).apply { rightMargin = gap })
             header.addView(settings, Ui.lp(-2, -2))
         } else {
@@ -196,6 +217,7 @@ class MainActivity : ComponentActivity() {
             val r2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             extra?.let { r2.addView(it, Ui.lp(-2, -2).apply { rightMargin = gap }) }
             r2.addView(View(this), Ui.lp(0, 1, 0, 1f))
+            bell?.let { r2.addView(it, Ui.lp(Ui.dp(46), -2).apply { rightMargin = gap / 2 }) }
             r2.addView(size, Ui.lp(-2, -2).apply { rightMargin = gap })
             r2.addView(settings, Ui.lp(-2, -2))
             header.addView(r2, Ui.lp(-1, -2, 4))
