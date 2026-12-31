@@ -87,6 +87,12 @@ fun Activity.showAbout(extraInfo: String): Dialog {
     }
     about.addView(credits, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(16) })
 
+    val upd = Ui.button(a, "Verificar atualização", false, 19f) {
+        val ver = runCatching { a.packageManager.getPackageInfo(a.packageName, 0).versionName }.getOrNull() ?: "1.5.1"
+        AppUpdater.checkAndPrompt(a, "vai-tentar", "Vai Tentar?", ver)
+    }.apply { tag = "aboutUpdate"; contentDescription = "Verificar atualização no GitHub" }
+    about.addView(upd, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(14) })
+
     panel.addView(scroll, LinearLayout.LayoutParams(-1, -2))
     val ok = Ui.button(a, "OK", true, 22f) { d.dismiss() }.apply { tag = "aboutOk"; contentDescription = "OK, fechar Sobre" }
     panel.addView(ok, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(14) })
